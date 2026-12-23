@@ -130,6 +130,7 @@ bluesru-arc/
 ├── _redirects             Cloudflare Pages redirect rules (478 lines)
 ├── _headers               CF Pages cache/content-type headers
 ├── _routes.json           URLs that run the middleware; all others are static and free
+├── www-redirect/          Separate Pages project for www.blues.ru (deployed by hand)
 ├── wrangler.toml          Cloudflare Pages config
 ├── requirements.txt       Python deps: jinja2, pyyaml
 └── functions/
@@ -363,9 +364,26 @@ Rules are case-sensitive, max 100.
 `/bluesmen/*.aspx` is excluded so its exact `_redirects` rules win over the middleware's
 generic `/bluesmen/` rename.
 
-`www.blues.ru` is served by a separate Pages project, `bluesru-www-redirect`: one
-`_redirects` line, `/* https://blues.ru/:splat 301`, no Functions. Keep DNS for both hosts
-**DNS only**: the Cloudflare proxy blocks visitors from Russia.
+### `www-redirect/` (www.blues.ru → blues.ru)
+`www.blues.ru` is served by a separate Cloudflare Pages project, `bluesru-www-redirect`.
+Its whole content is `www-redirect/_redirects`: one 301 rule that keeps the path and query
+string. It has no Functions, so these redirects cost no Workers quota.
+
+**Why separate**: `_routes.json` and `_redirects` match paths, not hostnames, so the main
+project cannot redirect `www` for URLs that skip the middleware. Do not attach
+`www.blues.ru` to the `bluesru-arc` project: it would serve a duplicate of the site.
+
+**When to change it**: only if the canonical host `blues.ru` changes. Redirects for
+individual pages belong in the main `_redirects`, which applies after this one.
+
+**How to deploy**: by hand; pushing this repo does NOT deploy it. Cloudflare dashboard →
+Workers & Pages → `bluesru-www-redirect` → Create deployment → Production → upload the
+`www-redirect` folder. Then check:
+`curl -sI 'https://www.blues.ru/news/?iid=1015'` → 301 to `https://blues.ru/news/?iid=1015`
+
+**DNS**: keep `blues.ru` and `www.blues.ru` **DNS only** (grey cloud). The Cloudflare proxy
+blocks visitors from Russia, the main audience. Cloudflare may turn the proxy on when a
+custom domain is added or moved, so check it afterwards.
 
 ### 2. `data/link_fixes.yaml` (postprocess only)
 Dead internal links that have no redirect. Applied by `postprocess_dead_links()` (make postprocess).
