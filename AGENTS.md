@@ -129,6 +129,7 @@ bluesru-arc/
 ├── Makefile               Build orchestration (USE THIS, not raw scripts)
 ├── _redirects             Cloudflare Pages redirect rules (478 lines)
 ├── _headers               CF Pages cache/content-type headers
+├── _routes.json           URLs that run the middleware; all others are static and free
 ├── wrangler.toml          Cloudflare Pages config
 ├── requirements.txt       Python deps: jinja2, pyyaml
 └── functions/
@@ -342,7 +343,8 @@ Types:
 
 **CF Pages limits**: 2000 static (exact/query-string) + 100 dynamic (wildcard/placeholder) rules.
 Any wildcard anywhere causes CF to count ALL subsequent lines as dynamic — exhausting 100 quickly.
-**Rule: keep zero wildcard rules.** All current rules are exact paths.
+**Rule: wildcard rules go last**, after the gallery block (currently one: `/review/author/*`).
+`make deploy` fails if an exact rule follows a wildcard.
 
 **What belongs in `_redirects`**: URLs that existed on the old site (`blues.ru`) and now live at a different path. Specifically: `.aspx` query-string URLs → clean slugs; renamed sections (`/bluesmen/` → `/artist/`); gallery slug changes.
 
@@ -350,6 +352,20 @@ Any wildcard anywhere causes CF to count ALL subsequent lines as dynamic — exh
 - Loose catch-alls to site root or large sections — a 404 page is sufficient
 - Image/asset path rewrites — update the template that generates the URL instead
 - URLs from intermediate build artifacts (e.g. old `extracted-data/` paths) — not real site URLs
+
+### `_routes.json` (which URLs run the middleware)
+Every Pages Function call counts against the account's 100,000/day Workers quota, shared
+by all sites. Over quota the middleware stops: R2 photos/MP3s and legacy URLs return 404.
+`_routes.json` therefore lists only URLs that `functions/_middleware.js` must handle.
+Hand-maintained; edit it only when adding a middleware redirect or an `R2_ROUTING` entry.
+`scripts/check_cf_config.py` fails `make deploy` if a middleware URL is not covered.
+Rules are case-sensitive, max 100.
+`/bluesmen/*.aspx` is excluded so its exact `_redirects` rules win over the middleware's
+generic `/bluesmen/` rename.
+
+`www.blues.ru` is served by a separate Pages project, `bluesru-www-redirect`: one
+`_redirects` line, `/* https://blues.ru/:splat 301`, no Functions. Keep DNS for both hosts
+**DNS only**: the Cloudflare proxy blocks visitors from Russia.
 
 ### 2. `data/link_fixes.yaml` (postprocess only)
 Dead internal links that have no redirect. Applied by `postprocess_dead_links()` (make postprocess).

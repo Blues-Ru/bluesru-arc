@@ -87,13 +87,16 @@ def write_gallery_redirects(arc_dir: Path, redirects: list[tuple[str, str]]) -> 
     content = redirects_file.read_text(encoding='utf-8')
     marker_start = '# BEGIN gallery-redirects'
     marker_end   = '# END gallery-redirects'
-    if marker_start in content:
-        start = content.index(marker_start)
-        end   = content.index(marker_end) + len(marker_end)
-        content = content[:start].rstrip() + '\n' + content[end:].lstrip('\n')
     lines = [marker_start]
     for old, new in redirects:
         lines.append(f'{old.replace(" ", "%20")}  {new}  301')
     lines.append(marker_end)
-    content = content.rstrip('\n') + '\n\n' + '\n'.join(lines) + '\n'
+    block = '\n'.join(lines)
+    if marker_start in content:
+        # Replace in place: wildcard rules after the block must stay last.
+        start = content.index(marker_start)
+        end   = content.index(marker_end) + len(marker_end)
+        content = content[:start] + block + content[end:]
+    else:
+        content = block + '\n\n' + content
     redirects_file.write_text(content, encoding='utf-8')

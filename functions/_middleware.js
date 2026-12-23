@@ -17,6 +17,10 @@
  *    only extensions actually present in R2 for that prefix go to R2;
  *    other extensions fall through to CF Pages static assets.
  *
+ * This code runs only for URLs listed in /_routes.json (each run counts against
+ * the daily Workers quota). When adding a redirect or an R2_ROUTING entry here,
+ * add its URL pattern there too; `make deploy` checks this.
+ *
  * R2 key for any media URL:  "bluesru-media" + URL path  (1:1, with exceptions)
  */
 

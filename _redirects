@@ -14,7 +14,6 @@
 /review/author/bluesru/  /author/bluesru/  301
 /review/author/ozonru/  /author/ozon-ru/  301
 /review/author/  /author/  301
-/review/author/*  /author/  301
 
 # ASPX page redirects
 /review/default.aspx  /review/  301
@@ -618,3 +617,6 @@
 /bluesnews/22_03_19_Kaverkin/  /photo/2022/2022-03-19-yuri-kaverkin/  301
 /bluesnews/_22/22_11_23_Neighbours/  /photo/2022/2022-11-23-neighbours/  301
 # END gallery-redirects
+
+# === DYNAMIC REDIRECTS (wildcards; must stay last, see header) ===
+/review/author/*  /author/  301

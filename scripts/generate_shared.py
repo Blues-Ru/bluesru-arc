@@ -95,6 +95,7 @@ from artist_utils import (
 )
 
 import streaming as _streaming_mod
+from check_cf_config import check_redirects, check_routes
 
 from html_utils import (
     read_file,
@@ -1149,13 +1150,16 @@ def postprocess_dead_links() -> None:
 
 
 def copy_root_files() -> None:
-    for fname in ['_redirects', '_headers', 'robots.txt']:
+    check_redirects(ARC / '_redirects')
+    check_routes(ARC / '_routes.json', ARC / 'functions' / '_middleware.js',
+                 SITE / 'data' / 'redirects.json')
+    for fname in ['_redirects', '_headers', '_routes.json', 'robots.txt']:
         src = ARC / fname
         if src.exists():
             shutil.copy2(src, SITE / fname)
     tmpl = JINJA_ENV.get_template('404.html.j2')
     (SITE / '404.html').write_text(tmpl.render(), encoding='utf-8')
-    print('  Root files: _redirects, _headers, 404.html')
+    print('  Root files: _redirects, _headers, _routes.json, 404.html')
 
 
 # ── Compatibility aliases ──────────────────────────────────────────────────────
